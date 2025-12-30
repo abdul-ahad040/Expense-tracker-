@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8"/>
+    <title>Expense tracker</title>
+   <style>
+     * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  background: #f3f4f6;
+  color: #111827;
+  min-height: 100vh;
+  
+  justify-content: center;
+  padding: 30px;
+}
+
+body > * {
+  max-width: 420px;
+  width: 100%;
+}
+
+
+h1 {
+  text-align: center;
+  margin-bottom: 15px;
+  color: #4f46e5;
+}
+
+
+#searchInput {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  outline: none;
+}
+
+
+#expenseForm {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+  margin-bottom: 15px;
+}
+
+#expenseForm input,
+#expenseForm select,
+#expenseForm button {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+}
+
+#expenseForm button {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#expenseForm button:hover {
+  background: #4338ca;
+}
+
+
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.filters button {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #e5e7eb;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.filters button:hover {
+  background: #4f46e5;
+  color: white;
+}
+
+#expenseList {
+  list-style: none;
+  margin-top: 15px;
+}
+
+#expenseList li {
+  background: white;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+}
+
+
+#expenseList button {
+  background: #ef4444;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#expenseList button:hover {
+  background: #dc2626;
+}
+
+
+p {
+  margin-top: 15px;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#balance {
+  color: #16a34a;
+}
+
+
+@media (max-width: 480px) {
+  body {
+    padding: 15px;
+  }
+}
+
+   </style>
+
+    
+    
+  </head>
+  <body>
+    
+    <h1>Expense tracker</h1>
+    <input type="search" id="searchInput" placeholder="search here">
+    <form id="expenseForm">
+      <input type="text" id="title" placeholder="Expense title" >
+      <input type="number" id="amount" placeholder="Amount" >
+      <select id="type">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+      <button>Add</button>
+      <div class="filters">
+        <button type="button" data-filter="all">All</button>
+        <button type="button" data-filter="expense">Expenses</button>
+        <button type="button" data-filter="income">Income</button>
+      </div>
+    </form>
+    <ul id="expenseList"></ul>
+    <p>Total Balance: <span id="balance">0</span></p>
+    <script>const expenseService =(function(){
+  let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+  function save(){
+    localStorage.setItem("expenses",JSON.stringify(expenses));
+  }
+  
+  function addExpense(data){
+    let newExpense = {
+      id: crypto.randomUUID(),
+      title: data.title,
+      amount: Number(data.amount),
+      type: data.type
+    };
+    expenses.push(newExpense);
+    save();
+  }
+  function getExpenses(){
+    return [...expenses];
+  }
+  function deleteExpense(id){
+    expenses = expenses.filter(item=> item.id !== id)
+    save();
+  }
+  return {
+    addExpense, 
+    getExpenses,
+    deleteExpense
+  }
+})();
+const list = document.getElementById("expenseList");
+const balanceEl = document.getElementById("balance");
+let searchInput = document.querySelector("#searchInput");
+
+function renderExpenses(expenses){
+  list.innerHTML = "";
+  let total = 0;
+  
+  expenses.forEach(item => {
+    const li = document.createElement("li");
+  li.innerHTML = `${item.title}- ${item.amount}
+  <button data-id = "${item.id}">Delete</button>`;
+  
+    list.appendChild(li);
+    total += item.type === "income"? item.amount : -item.amount;
+  });
+  balanceEl.textContent = total;
+  
+  
+}
+list.addEventListener("click", function(e){
+  if(e.target.tagName === "BUTTON"){
+    const id = e.target.dataset.id;
+    expenseService.deleteExpense(id);
+    renderExpenses(expenseService.getExpenses());
+  }
+});
+
+
+
+
+const filterBox = document.querySelector(".filters");
+
+filterBox.addEventListener("click", function (e) {
+  const filter = e.target.dataset.filter;
+  if (!filter) return;
+
+  const all = expenseService.getExpenses();
+
+  if (filter === "all") {
+    renderExpenses(all);
+  }
+
+  if (filter === "income") {
+    renderExpenses(all.filter(item => item.type === "income"));
+  }
+
+  if (filter === "expense") {
+    renderExpenses(all.filter(item => item.type === "expense"));
+  }
+});
+
+
+function searchExpense(query){
+  const all = expenseService.getExpenses();
+  const filtered = all.filter(item=>item.title.toLowerCase().includes(query.toLowerCase()));
+  renderExpenses(filtered);
+}
+function debouncing(func , delay){
+  
+  let timer;
+  return function(...arrs){
+    clearTimeout(timer);
+    timer = setTimeout(()=> {
+      func(...arrs)
+    }, delay)
+  }
+  
+}
+
+
+searchInput.addEventListener("input" , debouncing(function(e){
+  searchExpense(e.target.value);
+}, 200));
+let form = document.getElementById("expenseForm");
+form.addEventListener("submit" , function(evt){
+  evt.preventDefault();
+  expenseService.addExpense({
+    title: title.value,
+    amount: amount.value,
+    type: type.value
+  });
+  renderExpenses(expenseService.getExpenses());
+  form.reset();
+});
+renderExpenses(expenseService.getExpenses());
+
+</script>
+
+  </body>
+  
+</html>
